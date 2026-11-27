@@ -12,7 +12,7 @@ Settings stored in the .blend: exports folder, last pull times, so every scene r
 bl_info = {
     "name": "Rhino Link (creative-skills)",
     "author": "Forma Rosa Studio",
-    "version": (0, 2, 0),
+    "version": (0, 3, 0),
     "blender": (3, 6, 0),
     "location": "3D Viewport > Sidebar (N) > Rhino",
     "description": "Round-trip with Rhino: pull PushBlender exports (materials kept), send selections back, set the studio sky",
@@ -40,6 +40,62 @@ def _pull_fn(context):
     return g["pull"]
 
 
+def _studio_root(lib):
+    # library sits in <studio>/_CREATIVE Rhino/_Agents/creative-skills
+    return os.path.dirname(os.path.dirname(os.path.normpath(lib)))
+
+
+def _read_header(rbx):
+    import struct
+    with open(rbx, "rb") as fh:
+        if fh.read(4) != b"RBX1": return {}
+        n = struct.unpack("<I", fh.read(4))[0]
+        return json.loads(fh.read(n).decode("utf-8"))
+
+
+def _setup_scene(context, rbx=None):
+    """Apply the studio scene defaults (references/blender-scene-defaults.json): render settings, studio sky
+    (unless the world already has an HDRI), remove Blender's factory cube/light, camera from the Rhino view."""
+    p = _prefs(context); lib = (p.library if p else "") or DEFAULT_LIB
+    D = json.load(open(os.path.join(lib, "skills", "rhino-blender-sync", "references", "blender-scene-defaults.json"), encoding="utf-8"))
+    sc = context.scene; done = []
+    for key, val in D.get("scene", {}).items():
+        owner_name, attr = key.split(".", 1)
+        owner = sc.render if owner_name == "render" else getattr(sc, owner_name, None)
+        try:
+            if owner is not None: setattr(owner, attr, val); done.append(key)
+        except Exception as e:
+            print("Rhino Link set-up: could not set", key, e)
+    for name in D.get("remove_factory_objects", []):
+        o = bpy.data.objects.get(name)
+        if o is not None and not o.get("rhino_id") and o.type in ('MESH', 'LIGHT'):
+            bpy.data.objects.remove(o, do_unlink=True); done.append("removed " + name)
+    W = D.get("world", {})
+    has_hdri = bool(sc.world and sc.world.use_nodes and any(n.bl_idname == "ShaderNodeTexEnvironment" and n.image for n in sc.world.node_tree.nodes))
+    if not (has_hdri and W.get("keep_existing_hdri", True)):
+        hdri = (p.hdri if p and p.hdri else "") or os.path.join(_studio_root(lib), *W.get("hdri", "").split("/"))
+        if os.path.isfile(bpy.path.abspath(hdri)):
+            if p: p.hdri = hdri
+            sc.fr_rhino_link.sky_strength = W.get("strength", 1.0); sc.fr_rhino_link.sky_rotation = W.get("rotation_deg", 0.0)
+            bpy.ops.fr.studio_sky(); done.append("studio sky")
+    if D.get("camera_from_rhino_view") and rbx:
+        v = _read_header(rbx).get("view")
+        if v and not any(o.type == 'CAMERA' and o.name.startswith("RHINO -") for o in bpy.data.objects):
+            from mathutils import Vector
+            to_m = _read_header(rbx).get("to_m", 0.0254)
+            loc = Vector(v["location"]) * to_m; tgt = Vector(v["target"]) * to_m
+            co = bpy.data.objects.get("Camera")
+            if co is None or co.type != 'CAMERA':
+                co = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(co)
+            co.name = co.data.name = "RHINO - " + v.get("name", "Perspective")
+            co.location = loc; co.rotation_euler = (tgt - loc).to_track_quat('-Z', 'Y').to_euler()
+            co.data.sensor_fit = 'HORIZONTAL'; co.data.sensor_width = 36.0; co.data.lens = v.get("lens_35mm", 50.0)
+            co.data.clip_start, co.data.clip_end = D.get("camera_clip", [0.01, 1000.0])
+            sc.camera = co; done.append("camera " + co.name)
+    sc["fr_scene_setup"] = True
+    return done
+
+
 def _pending(scene):
     s = scene.fr_rhino_link; folder = bpy.path.abspath(s.exports_dir)
     if not os.path.isdir(folder): return []
@@ -59,6 +115,9 @@ def _pull_pending(context, report=None):
         s.last_result = "Rhino Link: nothing new in _exports"
         if report: report({'INFO'}, s.last_result)
         return
+    if not context.scene.get("fr_scene_setup"):
+        msgs0 = _setup_scene(context, files[-1])
+        print("Rhino Link scene set-up:", msgs0)
     pull = _pull_fn(context); done = json.loads(s.pulled_json or "{}"); msgs = []
     for f in files:
         r = pull(f, False)
@@ -76,6 +135,18 @@ class FR_OT_pull(bpy.types.Operator):
         except Exception as e:
             self.report({'ERROR'}, "Rhino Link failed: %s" % e); return {'CANCELLED'}
         return {'FINISHED'}
+
+
+class FR_OT_setup(bpy.types.Operator):
+    bl_idname = "fr.scene_setup"; bl_label = "Set up scene"
+    bl_description = "Apply the studio defaults: Cycles GPU + OptiX, viewport samples, studio sky, camera from the Rhino view"
+    def execute(self, context):
+        s = context.scene.fr_rhino_link; folder = bpy.path.abspath(s.exports_dir)
+        files = sorted(glob.glob(os.path.join(folder, PREFIX_IN + "*.rbx")), key=os.path.getmtime) if os.path.isdir(folder) else []
+        try: done = _setup_scene(context, files[-1] if files else None)
+        except Exception as e:
+            self.report({'ERROR'}, "Set-up failed: %s" % e); return {'CANCELLED'}
+        self.report({'INFO'}, "Scene set up: " + ", ".join(done)); return {'FINISHED'}
 
 
 class FR_OT_send(bpy.types.Operator):
@@ -149,6 +220,7 @@ class FR_PT_panel(bpy.types.Panel):
         n = len(_pending(context.scene)) if s.exports_dir else 0
         if n: c.label(text="%d new push%s waiting" % (n, "" if n == 1 else "es"), icon='INFO')
         if s.last_result: c.label(text=s.last_result)
+        c.operator("fr.scene_setup", icon='SCENE_DATA')
         b = L.box(); b.label(text="Back to Rhino"); b.prop(s, "send_name"); b.operator("fr.rhino_send", icon='EXPORT')
         b = L.box(); b.label(text="Lighting"); b.prop(s, "sky_strength"); b.prop(s, "sky_rotation"); b.operator("fr.studio_sky", icon='WORLD')
 
@@ -161,7 +233,7 @@ class FR_Prefs(bpy.types.AddonPreferences):
         self.layout.prop(self, "library"); self.layout.prop(self, "hdri")
 
 
-classes = (FR_PG_link, FR_OT_pull, FR_OT_send, FR_OT_sky, FR_PT_panel, FR_Prefs)
+classes = (FR_PG_link, FR_OT_pull, FR_OT_setup, FR_OT_send, FR_OT_sky, FR_PT_panel, FR_Prefs)
 def register():
     for c in classes: bpy.utils.register_class(c)
     bpy.types.Scene.fr_rhino_link = bpy.props.PointerProperty(type=FR_PG_link)

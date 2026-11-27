@@ -1,0 +1,27 @@
+{
+  "_about": "Studio defaults applied by Rhino Link the first time a Rhino scene is pulled into a Blender file (or with the 'Set up scene' button). Taken from the studio's own render panel on 2026-11-27 (Blender 5.3), compared with factory defaults. Only these keys are changed; everything else stays Blender's default. Edit here to change the studio standard.",
+  "scene": {
+    "render.engine": "CYCLES",
+    "render.resolution_x": 1920,
+    "render.resolution_y": 1080,
+    "render.resolution_percentage": 100,
+    "cycles.device": "GPU",
+    "cycles.denoiser": "OPTIX",
+    "cycles.use_preview_denoising": true,
+    "cycles.preview_denoiser": "OPTIX",
+    "cycles.preview_denoising_input_passes": "RGB_ALBEDO_NORMAL",
+    "cycles.preview_samples": 25,
+    "cycles.time_limit": 60.0,
+    "cycles.adaptive_threshold": 0.1,
+    "cycles.preview_adaptive_threshold": 0.5
+  },
+  "world": {
+    "hdri": "_Assets/_shared/HDRI/River Green Trees Sunny Day 2K.exr",
+    "strength": 1.0,
+    "rotation_deg": 0.0,
+    "keep_existing_hdri": true
+  },
+  "remove_factory_objects": ["Cube", "Light"],
+  "camera_from_rhino_view": true,
+  "camera_clip": [0.01, 1000.0]
+}

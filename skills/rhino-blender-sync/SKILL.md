@@ -35,6 +35,10 @@ Model existing conditions in Rhino → push → light and material them in Blend
 1. Save the .3dm, run `PushBlender` once: it creates `<model>.blender.json` with guessed groups (Existing / Design / All). Edit groups with the user, e.g. `"Walls": ["14TH FLOOR::WALLS 3D"], "Ceilings": ["CEILINGS"]`. One group per thing they push separately.
 2. In Blender, Rhino tab → `_exports` = the project's `_exports` folder → **Pull new pushes** (or turn on **Auto-pull**).
 
+## Scene defaults
+
+The first pull into a Blender file sets the scene up from [references/blender-scene-defaults.json](references/blender-scene-defaults.json) (also the **Set up scene** button): Cycles on GPU, OptiX denoising (render and viewport, albedo + normal), viewport samples 25, render time limit 60 s, noise threshold 0.1 / viewport 0.5, 1920×1080; the studio HDRI sky unless the world already has one; Blender's factory cube and light removed; a camera `RHINO - <view>` from the Rhino perspective view at push time. It runs once per file (`fr_scene_setup`), never on later pulls. To change the studio standard, edit the JSON — read the user's render panel and diff it against factory defaults rather than guessing.
+
 ## Everyday
 
 - Rhino: `PushBlender` → pick the group. Blender: pull (or it auto-pulls). Nothing else.

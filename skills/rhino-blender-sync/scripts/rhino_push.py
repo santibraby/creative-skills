@@ -113,7 +113,15 @@ for o in doc.Objects:
     walk(o.Geometry, Rhino.Geometry.Transform.Identity, str(o.Id), o.Attributes.Name or "", path,
          rm.Name if rm else "", [c.R, c.G, c.B])
 
-header = {"version": 1, "units": units, "to_m": TO_M[units], "layers": sorted(set(roots)), "layers_with_objects": sorted(layers_seen),
+view = None
+try:
+    vp = doc.Views.ActiveView.ActiveViewport
+    if vp.IsPerspectiveProjection:
+        view = {"name": vp.Name, "location": [vp.CameraLocation.X, vp.CameraLocation.Y, vp.CameraLocation.Z],
+                "target": [vp.CameraTarget.X, vp.CameraTarget.Y, vp.CameraTarget.Z], "lens_35mm": vp.Camera35mmLensLength}
+except Exception:
+    pass
+header = {"version": 1, "view": view, "units": units, "to_m": TO_M[units], "layers": sorted(set(roots)), "layers_with_objects": sorted(layers_seen),
           "source": doc.Path, "pushed": time.strftime("%Y-%m-%d %H:%M:%S"), "objects": objects, "materials": MATS,
           "bytes": {"v": len(V)*4, "n": len(NRM)*4, "f": len(F)*4}}
 hb = json.dumps(header).encode("utf-8")

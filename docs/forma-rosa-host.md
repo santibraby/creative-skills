@@ -22,6 +22,10 @@ Read this before any skill in this library, and before every vendored Arch Studi
 
 Rhino folder contract: `_Agents/`, `_Projects/P_<YY.NN - CLIENT - PROJECT>/`, `_Assets/A_<project>/` + `_Assets/_shared/{Blocks,Materials,Textures,Grasshopper}`, `_Outputs/O_<project>/{To Blender,To Flora,FINALS}` + `_shared/`. Project names are `YY.NN - CLIENT - PROJECT`, never abbreviated.
 
+## Copying files to the PC
+
+`device_commit_files` can write a stale earlier version when the same staged file name is committed again. Stage each update under a new name (e.g. `addon_v030.py`) and check the PC copy afterwards (`md5sum` in `device_bash` against the cloud copy). After changing the Blender add-on, copy it into Blender's add-ons folder and re-enable it (remove it from `sys.modules` first); `addon_install` may keep the old one.
+
 ## Reading a skill
 
 Read `SKILL.md` files with `device_bash` (`cat`) from the PC copy, or from a clone of the GitHub repo in the cloud workspace — not through `run_python`, which is slower. The cloud clone and the PC copy must be the same version; when they differ, the PC copy wins for script paths.

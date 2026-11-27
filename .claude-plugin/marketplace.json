@@ -1,0 +1,17 @@
+{
+  "name": "creative-skills",
+  "owner": {
+    "name": "santibraby (Forma Rosa Studio)"
+  },
+  "metadata": {
+    "description": "Creative skills for spatial and event design with Claude: Rhino 9, Blender and FLORA.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "fr",
+      "source": "./",
+      "description": "Forma Rosa Studio \u2014 spatial design skills for Rhino 9, Blender and FLORA."
+    }
+  ]
+}

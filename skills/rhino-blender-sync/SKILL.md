@@ -1,0 +1,58 @@
+---
+name: rhino-blender-sync
+description: "Round-trip between Rhino (modeling) and Blender (materials, lighting, rendering - the studio's 'Enscape'): push chosen Rhino layers to Blender with one command, update the Blender scene in place so materials, lights and cameras survive every re-push, send Blender pieces back to Rhino, and set the studio sky. Use when the user wants to push/send/update geometry from Rhino to Blender or back, set up the Rhino Link, or when re-imported geometry lost its materials or needs welding and flat shading."
+---
+
+# rhino-blender-sync
+
+> Read [Forma Rosa host notes](../../docs/forma-rosa-host.md) first. Prerequisite: the two files share placement (Rhino inches × 0.0254 = Blender metres, no offset) — check with [rhino-blender-align](../rhino-blender-align/SKILL.md) when in doubt.
+
+## How the studio works
+
+Model existing conditions in Rhino → push → light and material them in Blender → model a few design pieces → push → keep developing the design and keep pushing. Exchange files live in the project's `_exports` folder:
+
+- `RHINO TO BLENDER - <Group>.fbx` — what the studio has always exported (still written)
+- `RHINO TO BLENDER - <Group>.rbx` — the sync file: same meshes plus each object's permanent Rhino id, layer and material ([format](../../docs/rbx-format.md))
+- `BLENDER TO RHINO - <Name>.fbx` — pieces modelled in Blender, imported into Rhino by the user
+
+## Parts
+
+| Part | Runs | Does |
+|---|---|---|
+| `scripts/fr_push_go.py` | Rhino, by the user, via the alias `PushBlender` | asks which push group (Enter = last), writes the .rbx (+ .fbx) to `_exports`. Groups live in `<model>.blender.json` next to the .3dm |
+| `scripts/rhino_push.py` | Rhino, via `exec` with `ARGS` | the push itself (read-only on the model) |
+| `scripts/blender_pull.py` | Blender | `pull(rbx)`: updates the `RHINO` collections; keeps material slots; new objects get the layer's material; deleted ones parked in `RHINO REMOVED`; welds + shades flat |
+| `scripts/fr_rhino_link_addon.py` | Blender add-on, sidebar tab "Rhino" | Pull new pushes / Auto-pull, Send selection to Rhino, Studio sky |
+
+## Set-up (once per machine, with the user's OK for each step)
+
+1. **Rhino alias:** `Options > Aliases > New`: `PushBlender` = `_-RunPythonScript "<library>\skills\rhino-blender-sync\scripts\fr_push_go.py"` (library path in the host notes). Or add it from `run_python` with `Rhino.ApplicationSettings.CommandAliasList.Add("PushBlender", '_-RunPythonScript "..."')` — ask first.
+2. **Blender add-on:** `Edit > Preferences > Add-ons > Install from Disk…` → `fr_rhino_link_addon.py`, tick it. Preferences: library folder, Studio HDRI file.
+3. **Studio HDRI:** the user's BlenderKit HDRI (free "sunny day" mountains). Find the downloaded file (BlenderKit keeps assets in its data folder, typically `~/blenderkit_data/`), copy it to `_Assets/_shared/HDRI/`, and point the add-on preference at that copy so every machine and scene uses the same sky.
+
+## Set-up (once per project)
+
+1. Save the .3dm, run `PushBlender` once: it creates `<model>.blender.json` with guessed groups (Existing / Design / All). Edit groups with the user, e.g. `"Walls": ["14TH FLOOR::WALLS 3D"], "Ceilings": ["CEILINGS"]`. One group per thing they push separately.
+2. In Blender, Rhino tab → `_exports` = the project's `_exports` folder → **Pull new pushes** (or turn on **Auto-pull**).
+
+## Everyday
+
+- Rhino: `PushBlender` → pick the group. Blender: pull (or it auto-pulls). Nothing else.
+- **Every Rhino object arrives as its own Blender object** (block pieces too), in a collection named after its Rhino layer.
+- **Materials arrive intact.** Each object's Rhino material is rebuilt in Blender under the same name — colour, roughness, metal, clear coat, sheen, opacity and its texture maps (base, roughness, metallic, normal or bump, alpha) with the same box-mapping size. Objects sharing a Rhino material share one Blender material.
+- **Blender wins after that.** Once a material with that name exists in Blender it is never overwritten, so lighting/material work done in Blender survives every re-push. To re-import a material from Rhino, delete or rename it in Blender and pull again.
+- Objects with no Rhino material get a shared placeholder `RH | <layer>` in Rhino's display colour; assign a material to it once (or set the layer collection's custom property `blender_material`) and every future object on that layer follows.
+- Units: Rhino inches (the studio default) → Blender metres, from the units recorded in each push.
+- Curved pieces (vaults, columns, upholstery) look faceted with flat shading: set the layer collection's custom property `fr_shading` = `smooth` and pull again.
+- Something deleted in Rhino disappears from the scene into `RHINO REMOVED` (excluded); empty it when sure.
+- Back to Rhino: select in Blender → name → **Send selection to Rhino** → the user imports `BLENDER TO RHINO - <Name>.fbx` in Rhino. Check its bounding box against the Rhino model the first time on each machine (axis/units of this direction are untested — record what worked in Lessons).
+
+## Agent-run push/pull
+
+Run `rhino_push.py` with `{"layers": [...], "out": "<_exports>\\RHINO TO BLENDER - <Group>.rbx"}` (read-only — fine without asking), then in Blender exec `blender_pull.py` and call `pull(path, DRY_RUN=True)` first; report the counts, then pull for real with the user's OK. Never save either file unless asked.
+
+## Lessons
+
+- FBX re-imports create new objects every time (unnamed Rhino objects arrive as "Mesh.014"), so materials had to be redone — the reason for the id-keyed .rbx.
+- Rhino meshes each surface face separately; imports arrive unwelded and render with smoothing artefacts. The pull welds (0.1 mm) and shades flat by default.
+- Tested headlessly in Blender 5.3 (bpy): first pull, material kept across a re-push, moved object updated in place, deleted object parked, other groups and lights untouched, 24 → 8 vertices per box after welding; Rhino PBR material rebuilt with base/normal/roughness maps at a 0.6096 m (24") box tile, custom material with a bump node, a user's roughness edit kept across a re-push, no duplicate materials; the add-on's pull, send and sky buttons. Not yet run inside the studio's Blender UI or on a large model — note the timings the first time.

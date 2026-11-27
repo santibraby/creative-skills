@@ -1,0 +1,1 @@
+upstream: AlpacaLabsLLC/skills-for-architects @ dd43b1f (release 1.5.4), copied 2026-11-27

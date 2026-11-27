@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+*.rbx
+.DS_Store

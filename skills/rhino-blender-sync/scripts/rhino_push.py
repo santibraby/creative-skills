@@ -57,7 +57,7 @@ def describe_material(rm):
         if sm.IsPhysicallyBased:
             pb = sm.PhysicallyBased; c = pb.BaseColor
             d.update({"base_color": [c.R, c.G, c.B], "roughness": pb.Roughness, "metallic": pb.Metallic, "clearcoat": pb.Clearcoat,
-                      "clearcoat_roughness": pb.ClearcoatRoughness, "sheen": pb.Sheen, "opacity": pb.Opacity})
+                      "clearcoat_roughness": pb.ClearcoatRoughness, "sheen": pb.Sheen, "sheen_tint": pb.SheenTint, "opacity": pb.Opacity})
         else:
             c = sm.DiffuseColor
             d.update({"base_color": [c.R/255.0, c.G/255.0, c.B/255.0], "roughness": max(0.0, 1.0 - sm.Shine/255.0),

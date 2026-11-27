@@ -57,12 +57,17 @@ def pull(RBX, DRY_RUN=False, WELD_M=0.0001):
     def in_scope(path):
         return any(path == r or path.startswith(r + "::") for r in scope)
 
+    def display_name(rec):
+        if rec["name"]: return rec["name"]
+        if rec["material"] and rec["material"] != "Default Material": return rec["material"]
+        return rec["layer"].split("::")[-1]
+
     def build_mesh(rec):
         v0, vn = rec["v"]; f0, fn = rec["f"]
         faces = F[f0:f0 + fn]
         loops = np.where(faces[:, 2] == faces[:, 3], 3, 4).astype(np.int32)    # d == c marks a triangle
         flat = faces[np.arange(4)[None, :] < loops[:, None]].astype(np.int32)  # face by face
-        me = bpy.data.meshes.new(rec["name"] or rec["layer"].split("::")[-1])
+        me = bpy.data.meshes.new(display_name(rec))
         me.vertices.add(vn); me.vertices.foreach_set("co", V[v0:v0 + vn].ravel())
         me.loops.add(len(flat)); me.loops.foreach_set("vertex_index", flat)
         me.polygons.add(fn)
@@ -107,6 +112,14 @@ def pull(RBX, DRY_RUN=False, WELD_M=0.0001):
                            ("opacity", ("Alpha",))):
             i = _input(bsdf, *names)
             if i is not None and key in d: i.default_value = float(d[key])
+        if d.get("sheen", 0) > 0 and "base_color" in d:
+            # Rhino tints sheen toward the base colour (sheen_tint 0..1); Blender's default white sheen greys velvet out
+            t = float(d.get("sheen_tint", 0.5)); r, g, b = d["base_color"]
+            st = _input(bsdf, "Sheen Tint")
+            if st is not None and hasattr(st.default_value, "__len__"):
+                st.default_value = (1 - t + t*r, 1 - t + t*g, 1 - t + t*b, 1)
+            sr = _input(bsdf, "Sheen Roughness")
+            if sr is not None: sr.default_value = 0.5
         tex = d.get("textures", {})
         if tex:
             tc = nt.nodes.new("ShaderNodeTexCoord"); tc.location = (-1100, 0)
@@ -187,7 +200,7 @@ def pull(RBX, DRY_RUN=False, WELD_M=0.0001):
                 lc.objects.link(ob)
             stats["updated"] += 1
         else:
-            ob = bpy.data.objects.new(rec["name"] or rec["layer"].split("::")[-1], me)
+            ob = bpy.data.objects.new(display_name(rec), me)
             lc.objects.link(ob)
             me.materials.append(material_for(rec, lc))
             stats["added"] += 1

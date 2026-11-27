@@ -1,12 +1,3 @@
-bl_info = {
-    "name": "Rhino Link (creative-skills)",
-    "author": "Forma Rosa Studio",
-    "version": (0, 2, 0),
-    "blender": (3, 6, 0),
-    "location": "3D Viewport > Sidebar (N) > Rhino",
-    "description": "Round-trip with Rhino: pull PushBlender exports (materials kept), send selections back, set the studio sky",
-    "category": "Import-Export",
-}
 """Blender add-on: a 'Rhino' tab in the 3D viewport sidebar.
 
   _exports folder   the project's _exports folder (PushBlender writes "RHINO TO BLENDER - <Group>.rbx" there)
@@ -18,6 +9,16 @@ bl_info = {
 Install: Edit > Preferences > Add-ons > Install from Disk... > this file, then tick it.
 Settings stored in the .blend: exports folder, last pull times, so every scene remembers its Rhino model.
 """
+bl_info = {
+    "name": "Rhino Link (creative-skills)",
+    "author": "Forma Rosa Studio",
+    "version": (0, 2, 0),
+    "blender": (3, 6, 0),
+    "location": "3D Viewport > Sidebar (N) > Rhino",
+    "description": "Round-trip with Rhino: pull PushBlender exports (materials kept), send selections back, set the studio sky",
+    "category": "Import-Export",
+}
+
 import bpy, os, glob, json, math, time
 
 DEFAULT_LIB = r"C:\Users\Forma Rosa Studio\Documents\FORMA ROSA STUDIO\_CREATIVE Rhino\_Agents\creative-skills"

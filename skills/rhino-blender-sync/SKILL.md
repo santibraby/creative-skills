@@ -53,6 +53,10 @@ Run `rhino_push.py` with `{"layers": [...], "out": "<_exports>\\RHINO TO BLENDER
 
 ## Lessons
 
+- **Don't render unless asked.** A render takes over the user's Blender while they work. Report what the pull returned (counts, materials, missing textures) instead, and offer a render.
+- First live run (Blender 5.3, studio PC): the add-on installed and pulled 3 objects with FABRIC/WOOD rebuilt and every texture found. Two fixes came out of it: Blender's default white sheen greyed velvet out, so the pull now tints sheen toward the base colour like Rhino; unnamed objects arrived as "Default", so they are now named after their material, else their layer.
+- Blender MCP: the official Blender Lab add-on (Blender 5.1+), port 9876; it must be reinstalled after a Blender update.
+
 - FBX re-imports create new objects every time (unnamed Rhino objects arrive as "Mesh.014"), so materials had to be redone — the reason for the id-keyed .rbx.
 - Rhino meshes each surface face separately; imports arrive unwelded and render with smoothing artefacts. The pull welds (0.1 mm) and shades flat by default.
 - Tested headlessly in Blender 5.3 (bpy): first pull, material kept across a re-push, moved object updated in place, deleted object parked, other groups and lights untouched, 24 → 8 vertices per box after welding; Rhino PBR material rebuilt with base/normal/roughness maps at a 0.6096 m (24") box tile, custom material with a bump node, a user's roughness edit kept across a re-push, no duplicate materials; the add-on's pull, send and sky buttons. Not yet run inside the studio's Blender UI or on a large model — note the timings the first time.

@@ -59,6 +59,7 @@ Run `rhino_push.py` with `{"layers": [...], "out": "<_exports>\\RHINO TO BLENDER
 
 - **Don't render unless asked.** A render takes over the user's Blender while they work. Report what the pull returned (counts, materials, missing textures) instead, and offer a render.
 - First live run (Blender 5.3, studio PC): the add-on installed and pulled 3 objects with FABRIC/WOOD rebuilt and every texture found. Two fixes came out of it: Blender's default white sheen greyed velvet out, so the pull now tints sheen toward the base colour like Rhino; unnamed objects arrived as "Default", so they are now named after their material, else their layer.
+- **First full loop by the user (2026-11-30):** edited in Rhino, `PushBlender` (created the .blender.json, wrote .rbx + .fbx), Pull new pushes in Blender: 3 updated in place, the edit came through, materials, sky and camera untouched. The .fbx of 3 small objects was 5.5 MB (Rhino embeds textures); turn `also_fbx` off in the .blender.json if the FBX isn't needed.
 - Blender MCP: the official Blender Lab add-on (Blender 5.1+), port 9876; it must be reinstalled after a Blender update.
 
 - FBX re-imports create new objects every time (unnamed Rhino objects arrive as "Mesh.014"), so materials had to be redone — the reason for the id-keyed .rbx.

@@ -13,6 +13,9 @@ What it does:
   2. Asks which group to push (command-line options; Enter repeats the last one).
   3. Writes _exports\RHINO TO BLENDER - <Group>.rbx (the sync file Blender's "Rhino Link" add-on pulls) and,
      with also_fbx, _exports\RHINO TO BLENDER - <Group>.fbx as before.
+  4. If Blender isn't running: opens it (exe from _Agents\studio-machine.json) with the project's .blend
+     (_Outputs\O_<project>\To Blender\<model>.blend), or a new file in the STUDIO layout that is saved there,
+     and pulls the push - studio defaults applied on the first pull. Set "open_blender": false to turn this off.
 A push never changes the Rhino model.
 """
 import Rhino, System, json, os
@@ -31,7 +34,7 @@ else:
     def pick(words): return [t for t in tops if any(w in t.upper() for w in words)]
     existing = pick(["EXISTING", "_MODELING", "SITE", "CONTEXT"])
     design = pick(["DESIGN", "PROPOSED"])
-    cfg = {"exports_dir": os.path.join(folder, "_exports"), "also_fbx": True, "groups": {}, "last": None}
+    cfg = {"exports_dir": os.path.join(folder, "_exports"), "also_fbx": True, "open_blender": True, "groups": {}, "last": None}
     if existing: cfg["groups"]["Existing"] = existing
     if design: cfg["groups"]["Design"] = design
     cfg["groups"]["All"] = [t for t in tops if not any(w in t.upper() for w in ("DRAFTING", "UNDERLAY", "DEFPOINTS")) and t != "0"]
@@ -70,3 +73,36 @@ if cfg.get("also_fbx", True):                      # the FBX the studio has alwa
     doc.Views.Redraw()
 cfg["last"] = choice; json.dump(cfg, open(cfg_path, "w"), indent=2)
 Rhino.RhinoApp.WriteLine("PushBlender: pushed '%s' (%s) -> %s.rbx" % (choice, ", ".join(layers), stem))
+
+# ---------------------------------------------------------------- open Blender (if it isn't already)
+def _blender_running():
+    import subprocess
+    try:
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq blender.exe", "/NH"], capture_output=True, text=True,
+                             creationflags=0x08000000).stdout
+        return "blender.exe" in out.lower()
+    except Exception:
+        return False
+
+if cfg.get("open_blender", True):
+    machine = os.path.join(os.path.dirname(LIB), "studio-machine.json")
+    exe = cfg.get("blender_exe") or (json.load(open(machine)).get("blender_exe") if os.path.exists(machine) else "")
+    if not cfg.get("blend_file"):
+        # _CREATIVE Rhino/_Projects/P_<name>/<model>.3dm  ->  _CREATIVE Rhino/_Outputs/O_<name>/To Blender/<model>.blend
+        proj = os.path.basename(folder)
+        root = os.path.dirname(os.path.dirname(folder))
+        if proj.startswith("P_") and os.path.basename(os.path.dirname(folder)) == "_Projects":
+            cfg["blend_file"] = os.path.join(root, "_Outputs", "O_" + proj[2:], "To Blender", base + ".blend")
+        else:
+            cfg["blend_file"] = os.path.join(folder, base + ".blend")
+        json.dump(cfg, open(cfg_path, "w"), indent=2)
+    if _blender_running():
+        Rhino.RhinoApp.WriteLine("PushBlender: Blender is open - click Pull new pushes in its Rhino tab (or turn on Auto-pull).")
+    elif not exe or not os.path.isfile(exe):
+        Rhino.RhinoApp.WriteLine("PushBlender: Blender not found - set blender_exe in %s" % machine)
+    else:
+        import subprocess
+        opener = os.path.join(HERE, "fr_blender_open.py")
+        args = [exe] + ([cfg["blend_file"]] if os.path.isfile(cfg["blend_file"]) else []) + ["--python", opener, "--", exp, cfg["blend_file"]]
+        subprocess.Popen(args, close_fds=True)
+        Rhino.RhinoApp.WriteLine("PushBlender: opening Blender (%s)" % (os.path.basename(cfg["blend_file"]) if os.path.isfile(cfg["blend_file"]) else "new file in the STUDIO layout"))

@@ -12,7 +12,7 @@ Settings stored in the .blend: exports folder, last pull times, so every scene r
 bl_info = {
     "name": "Rhino Link (creative-skills)",
     "author": "Forma Rosa Studio",
-    "version": (0, 3, 0),
+    "version": (0, 4, 0),
     "blender": (3, 6, 0),
     "location": "3D Viewport > Sidebar (N) > Rhino",
     "description": "Round-trip with Rhino: pull PushBlender exports (materials kept), send selections back, set the studio sky",
@@ -53,6 +53,34 @@ def _read_header(rbx):
         return json.loads(fh.read(n).decode("utf-8"))
 
 
+def _defaults(lib):
+    return json.load(open(os.path.join(lib, "skills", "rhino-blender-sync", "references", "blender-scene-defaults.json"), encoding="utf-8"))
+
+
+def _apply_workspace(lib, window=None):
+    """Bring in the studio workspace (STUDIO) from references/blender-studio-workspace.blend and switch to it;
+    Show Gizmo off in every 3D view. Safe to call repeatedly."""
+    D = _defaults(lib); W = D.get("workspace") or {}
+    name = W.get("name", "STUDIO")
+    tpl = os.path.join(lib, "skills", "rhino-blender-sync", "references", W.get("file", "blender-studio-workspace.blend"))
+    win = window or bpy.context.window or (bpy.context.window_manager.windows[0] if bpy.context.window_manager.windows else None)
+    if name not in bpy.data.workspaces and os.path.isfile(tpl):
+        with bpy.data.libraries.load(tpl, link=False) as (src, dst):
+            dst.workspaces = [w for w in src.workspaces if w == name]
+    ws = bpy.data.workspaces.get(name)
+    if ws is not None and win is not None and win.workspace != ws:
+        win.workspace = ws
+    for scr in bpy.data.screens:
+        for area in scr.areas:
+            if area.type == 'VIEW_3D':
+                for sp in area.spaces:
+                    if sp.type == 'VIEW_3D':
+                        for k, v in D.get("viewport", {}).items():
+                            try: setattr(sp, k, v)
+                            except Exception: pass
+    return ws.name if ws else None
+
+
 def _setup_scene(context, rbx=None):
     """Apply the studio scene defaults (references/blender-scene-defaults.json): render settings, studio sky
     (unless the world already has an HDRI), remove Blender's factory cube/light, camera from the Rhino view."""
@@ -66,6 +94,15 @@ def _setup_scene(context, rbx=None):
             if owner is not None: setattr(owner, attr, val); done.append(key)
         except Exception as e:
             print("Rhino Link set-up: could not set", key, e)
+    for scr in bpy.data.screens:                      # viewport defaults, e.g. show_gizmo off
+        for area in scr.areas:
+            if area.type != 'VIEW_3D': continue
+            for sp in area.spaces:
+                if sp.type != 'VIEW_3D': continue
+                for k, v in D.get("viewport", {}).items():
+                    try: setattr(sp, k, v)
+                    except Exception as e: print("Rhino Link set-up: viewport", k, e)
+    if D.get("viewport"): done.append("viewport " + ", ".join("%s=%s" % kv for kv in D["viewport"].items()))
     for name in D.get("remove_factory_objects", []):
         o = bpy.data.objects.get(name)
         if o is not None and not o.get("rhino_id") and o.type in ('MESH', 'LIGHT'):
@@ -92,6 +129,11 @@ def _setup_scene(context, rbx=None):
             co.data.sensor_fit = 'HORIZONTAL'; co.data.sensor_width = 36.0; co.data.lens = v.get("lens_35mm", 50.0)
             co.data.clip_start, co.data.clip_end = D.get("camera_clip", [0.01, 1000.0])
             sc.camera = co; done.append("camera " + co.name)
+    try:
+        w = _apply_workspace(lib, context.window)
+        if w: done.append("workspace " + w)
+    except Exception as e:
+        print("Rhino Link set-up: workspace", e)
     sc["fr_scene_setup"] = True
     return done
 
@@ -229,8 +271,29 @@ class FR_Prefs(bpy.types.AddonPreferences):
     bl_idname = __name__
     library: bpy.props.StringProperty(name="creative-skills library", subtype='DIR_PATH', default=DEFAULT_LIB)
     hdri: bpy.props.StringProperty(name="Studio HDRI", subtype='FILE_PATH', default="")
+    studio_layout_on_new: bpy.props.BoolProperty(name="Open new files in the STUDIO layout", default=True)
     def draw(self, context):
-        self.layout.prop(self, "library"); self.layout.prop(self, "hdri")
+        self.layout.prop(self, "library"); self.layout.prop(self, "hdri"); self.layout.prop(self, "studio_layout_on_new")
+
+
+from bpy.app.handlers import persistent
+
+
+def _new_file_layout():
+    try:
+        if bpy.data.filepath: return None                       # only brand-new files (startup / File > New)
+        a = bpy.context.preferences.addons.get(__name__)
+        if a and not a.preferences.studio_layout_on_new: return None
+        lib = (a.preferences.library if a else "") or DEFAULT_LIB
+        _apply_workspace(lib)
+    except Exception as e:
+        print("Rhino Link studio layout:", e)
+    return None
+
+
+@persistent
+def _on_load(_):
+    bpy.app.timers.register(_new_file_layout, first_interval=0.3)
 
 
 classes = (FR_PG_link, FR_OT_pull, FR_OT_setup, FR_OT_send, FR_OT_sky, FR_PT_panel, FR_Prefs)
@@ -238,7 +301,10 @@ def register():
     for c in classes: bpy.utils.register_class(c)
     bpy.types.Scene.fr_rhino_link = bpy.props.PointerProperty(type=FR_PG_link)
     if not bpy.app.timers.is_registered(_timer): bpy.app.timers.register(_timer, first_interval=2.0, persistent=True)
+    if _on_load not in bpy.app.handlers.load_post: bpy.app.handlers.load_post.append(_on_load)
+    bpy.app.timers.register(_new_file_layout, first_interval=0.5)      # Blender's first launch: startup already loaded
 def unregister():
+    if _on_load in bpy.app.handlers.load_post: bpy.app.handlers.load_post.remove(_on_load)
     if bpy.app.timers.is_registered(_timer): bpy.app.timers.unregister(_timer)
     del bpy.types.Scene.fr_rhino_link
     for c in reversed(classes): bpy.utils.unregister_class(c)

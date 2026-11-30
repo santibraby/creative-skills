@@ -3,8 +3,7 @@ REM Push creative-skills to GitHub (santibraby/creative-skills). Double-click to
 REM Uses Git for Windows and its own GitHub sign-in (a browser window the first time).
 cd /d "%~dp0"
 where git >nul 2>nul || (echo Git for Windows is not installed: https://git-scm.com/download/win & pause & exit /b 1)
-set "SD=%CD:\=/%"
-set "G=git -c safe.directory=%SD%"
+set "G=git -c safe.directory=*"
 %G% config user.name >nul 2>nul || %G% config user.name "santibraby"
 %G% config user.email >nul 2>nul || %G% config user.email "santibraby@users.noreply.github.com"
 %G% add -A

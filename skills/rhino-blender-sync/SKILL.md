@@ -35,13 +35,20 @@ Model existing conditions in Rhino → push → light and material them in Blend
 1. Save the .3dm, run `PushBlender` once: it creates `<model>.blender.json` with guessed groups (Existing / Design / All). Edit groups with the user, e.g. `"Walls": ["14TH FLOOR::WALLS 3D"], "Ceilings": ["CEILINGS"]`. One group per thing they push separately.
 2. In Blender, Rhino tab → `_exports` = the project's `_exports` folder → **Pull new pushes** (or turn on **Auto-pull**).
 
-## Scene defaults
+## Scene presets
 
-The first pull into a Blender file sets the scene up from [references/blender-scene-defaults.json](references/blender-scene-defaults.json) (also the **Set up scene** button): Cycles on GPU, OptiX denoising (render and viewport, albedo + normal), viewport samples 25, render time limit 60 s, noise threshold 0.1 / viewport 0.5, 1920×1080; Show Gizmo off in every 3D viewport; the studio HDRI sky unless the world already has one; Blender's factory cube and light removed; a camera `RHINO - <view>` from the Rhino perspective view at push time. It runs once per file (`fr_scene_setup`), never on later pulls. To change the studio standard, edit the JSON — read the user's render panel and diff it against factory defaults rather than guessing.
+The first pull into a Blender file sets the scene up with the **preset** picked in PushBlender (command-line **Preset** dropdown, kept per project in the `.blender.json` as `"preset"`). Presets live in [references/blender-scene-defaults.json](references/blender-scene-defaults.json): the top-level keys are the base, each entry under `presets` overrides them.
 
-### Studio workspace
+| Preset | Scene |
+|---|---|
+| **Architecture - Standard** (default) | Cycles on GPU, OptiX denoising (render and viewport, albedo + normal), viewport samples 25, render time limit 60 s, noise threshold 0.1 / viewport 0.5, 1920×1080; the studio HDRI sky at strength 2, lighting the scene but hidden from the camera (World › Ray Visibility › Camera off, so the background renders plain); a camera `RHINO - <view>` from the Rhino perspective view at push time |
+| **Product - Standard / Vivid / Rays** | The PRÉSET studio scene of that name (01 STANDARD, 10 VIVID, 11 RAYS): its LIGHTS, CAMERAS and SCENE (backdrop, plus the volume in Rays) collections, colour management, world and 2000×2500 frame; its placeholder is left out. The same studio sampling/denoising settings as Architecture go on top. The rig hangs off an empty `PRESET RIG` and is **fitted to the model**: the scenes are built for an object about 40–50 cm across, so the rig is scaled to the pushed objects' largest dimension ÷ 0.4 m and centred under them, with light power × scale², camera clipping × scale and volume density ÷ scale so the look holds. **Fit preset to model** (Rhino tab) refits after the model changes size |
 
-`references/blender-studio-workspace.blend` holds the studio's **STUDIO** workspace (captured from the user's own layout): Asset Browser on the left (BLENDER ASSETS library), the 3D view in Rendered camera view in the centre, Shader Editor below, Render properties and Outliner on the right. Rhino Link switches every brand-new Blender file to it (add-on preference "Open new files in the STUDIO layout"), and the scene set-up does the same. To change the studio layout: arrange it in Blender, then save that workspace over the template (rename it to STUDIO, `bpy.data.libraries.write(template, {workspace}, fake_user=True)`, rename it back).
+Every preset: Show Gizmo off and overlays without floor grid, X/Y axis lines or 3D cursor (also re-applied every time PushBlender opens Blender); Blender's factory cube and light removed (and its camera for products); the STUDIO workspace.
+
+- It runs once per file (`fr_scene_setup`, `fr_preset` on the scene). When a push carries a **different** preset, the next pull rebuilds the scene with it: the previous product rig is removed, render settings are reset to the new preset. Materials and the model are never touched. In Blender the same switch is the Rhino tab's preset dropdown + **Apply preset**.
+- The PRÉSET scene files are licensed (no redistribution), so they are **never copied into this repo**: the add-on reads them from the folder in `_Agents/studio-machine.json` → `"preset_scenes"` (the `SCENES` folder of the studio's copy). `PRÉSET 11 - RAYS 2.blend` in that folder is the studio's own edit with cones; the preset uses the original.
+- To add a preset: an entry under `presets` with a `label` (shown in the dropdown; option names drop spaces and dashes) and either plain overrides or a `template` block like the product ones. To change the studio standard, read the user's render panel and diff it against factory defaults rather than guessing.
 
 ## Everyday
 
@@ -66,6 +73,7 @@ Run `rhino_push.py` with `{"layers": [...], "out": "<_exports>\\RHINO TO BLENDER
 - **First full loop by the user (2026-11-30):** edited in Rhino, `PushBlender` (created the .blender.json, wrote .rbx + .fbx), Pull new pushes in Blender: 3 updated in place, the edit came through, materials, sky and camera untouched. The .fbx of 3 small objects was 5.5 MB (Rhino embeds textures); turn `also_fbx` off in the .blender.json if the FBX isn't needed.
 - **PushBlender opening Blender (2026-11-30):** with Blender closed, PushBlender launched it on the project's .blend and pulled: 3 updated, 2 new; the new objects reused the existing FABRIC/WOOD materials (no duplicates). BlenderKit prints start-up lines in the console - harmless.
 - **Layout on existing files:** a file set up before the STUDIO layout existed kept Blender's plain Layout (the set-up runs once per file). PushBlender now switches to STUDIO and turns the gizmo off every time it launches Blender. A workspace switch made from a script shows up a moment later, on Blender's next redraw.
+- Presets tested headlessly (Blender 5.3, `tests/test_presets.py` with the studio's PRÉSET files): Vivid → Rays → Architecture on one file, rig fitted ×1.91 to a 30" object, key light 80 → 290 W, Rays volume density 0.75 → 0.39, old files not set up again. Opening a PRÉSET file (Blender 4.2) in 5.3 prints a harmless `ID user decrement error: NTCompositing Nodetree`. Not yet run in the studio's Blender - note how the fitted scale looks the first time.
 - Blender MCP: the official Blender Lab add-on (Blender 5.1+), port 9876; it must be reinstalled after a Blender update.
 
 - FBX re-imports create new objects every time (unnamed Rhino objects arrive as "Mesh.014"), so materials had to be redone — the reason for the id-keyed .rbx.

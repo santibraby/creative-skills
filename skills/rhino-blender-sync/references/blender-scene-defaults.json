@@ -1,5 +1,5 @@
 {
-  "_about": "Studio defaults applied by Rhino Link the first time a Rhino scene is pulled into a Blender file (or with the 'Set up scene' button). Taken from the studio's own render panel on 2026-11-27 (Blender 5.3), compared with factory defaults. Only these keys are changed; everything else stays Blender's default. Edit here to change the studio standard.",
+  "_about": "Studio scene presets applied by Rhino Link the first time a Rhino scene is pulled into a Blender file, and again whenever PushBlender sends a different preset (or with the 'Set up scene' button). The top-level keys are the base (= Architecture - Standard, taken from the studio's render panel 2026-11-27, Blender 5.3); each entry in 'presets' overrides top-level keys. Edit here to change the studio standard.",
   "scene": {
     "render.engine": "CYCLES",
     "render.resolution_x": 1920,
@@ -17,9 +17,10 @@
   },
   "world": {
     "hdri": "_Assets/_shared/HDRI/River Green Trees Sunny Day 2K.exr",
-    "strength": 1.0,
+    "strength": 2.0,
     "rotation_deg": 0.0,
-    "keep_existing_hdri": true
+    "keep_existing_hdri": true,
+    "camera_visible": false
   },
   "remove_factory_objects": [
     "Cube",
@@ -33,10 +34,145 @@
   "viewport": {
     "show_gizmo": false
   },
+  "overlay": {
+    "show_floor": false,
+    "show_axis_x": false,
+    "show_axis_y": false,
+    "show_cursor": false
+  },
   "workspace": {
     "file": "blender-studio-workspace.blend",
     "name": "STUDIO",
     "new_files": true,
     "_about": "Captured from the studio's Layout workspace 2026-11-30: asset browser left (BLENDER ASSETS), rendered camera view centre, shader editor below, Render properties + outliner right."
+  },
+  "preset_default": "architecture-standard",
+  "presets": {
+    "architecture-standard": {
+      "label": "Architecture - Standard"
+    },
+    "product-standard": {
+      "world": {},
+      "camera_from_rhino_view": false,
+      "scene_skip": [
+        "render.resolution_x",
+        "render.resolution_y",
+        "render.resolution_percentage"
+      ],
+      "template": {
+        "_about": "Lights, camera and backdrop come from a PRESET scene file on this PC (the files are licensed, so they are never copied into this repo). The folder is 'preset_scenes' in _Agents/studio-machine.json.",
+        "root": "preset_scenes",
+        "collections": [
+          "LIGHTS",
+          "CAMERAS",
+          "SCENE"
+        ],
+        "skip_collections": [
+          "GEO"
+        ],
+        "camera": "PRÉSET | DEFAULT CAM",
+        "copy": [
+          "render.engine",
+          "render.resolution_x",
+          "render.resolution_y",
+          "render.resolution_percentage",
+          "render.film_transparent",
+          "cycles",
+          "view_settings",
+          "world"
+        ],
+        "fit_to_model": true,
+        "reference_size_m": 0.4,
+        "file": "PRÉSET 01 - STANDARD/PRÉSET - 01 - STANDARD.blend"
+      },
+      "label": "Product - Standard",
+      "remove_factory_objects": [
+        "Cube",
+        "Light",
+        "Camera"
+      ]
+    },
+    "product-vivid": {
+      "world": {},
+      "camera_from_rhino_view": false,
+      "scene_skip": [
+        "render.resolution_x",
+        "render.resolution_y",
+        "render.resolution_percentage"
+      ],
+      "template": {
+        "_about": "Lights, camera and backdrop come from a PRESET scene file on this PC (the files are licensed, so they are never copied into this repo). The folder is 'preset_scenes' in _Agents/studio-machine.json.",
+        "root": "preset_scenes",
+        "collections": [
+          "LIGHTS",
+          "CAMERAS",
+          "SCENE"
+        ],
+        "skip_collections": [
+          "GEO"
+        ],
+        "camera": "PRÉSET | DEFAULT CAM",
+        "copy": [
+          "render.engine",
+          "render.resolution_x",
+          "render.resolution_y",
+          "render.resolution_percentage",
+          "render.film_transparent",
+          "cycles",
+          "view_settings",
+          "world"
+        ],
+        "fit_to_model": true,
+        "reference_size_m": 0.4,
+        "file": "PRÉSET 10 - VIVID/PRÉSET - 10 - VIVID.blend"
+      },
+      "label": "Product - Vivid",
+      "remove_factory_objects": [
+        "Cube",
+        "Light",
+        "Camera"
+      ]
+    },
+    "product-rays": {
+      "world": {},
+      "camera_from_rhino_view": false,
+      "scene_skip": [
+        "render.resolution_x",
+        "render.resolution_y",
+        "render.resolution_percentage"
+      ],
+      "template": {
+        "_about": "Lights, camera and backdrop come from a PRESET scene file on this PC (the files are licensed, so they are never copied into this repo). The folder is 'preset_scenes' in _Agents/studio-machine.json.",
+        "root": "preset_scenes",
+        "collections": [
+          "LIGHTS",
+          "CAMERAS",
+          "SCENE"
+        ],
+        "skip_collections": [
+          "GEO"
+        ],
+        "camera": "PRÉSET | DEFAULT CAM",
+        "copy": [
+          "render.engine",
+          "render.resolution_x",
+          "render.resolution_y",
+          "render.resolution_percentage",
+          "render.film_transparent",
+          "cycles",
+          "view_settings",
+          "world"
+        ],
+        "fit_to_model": true,
+        "reference_size_m": 0.4,
+        "file": "PRÉSET 11 - RAYS/PRÉSET - 11 - RAYS.blend"
+      },
+      "label": "Product - Rays",
+      "remove_factory_objects": [
+        "Cube",
+        "Light",
+        "Camera"
+      ]
+    }
   }
 }

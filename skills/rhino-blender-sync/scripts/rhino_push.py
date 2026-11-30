@@ -5,6 +5,7 @@ ARGS:
   out            absolute path, e.g. _Outputs/O_<project>/To Blender/<project>.rbx  (overwritten each push)
   include_hidden False (default): hidden objects and objects on hidden layers are skipped
   mesh           "render" (default: the document's render-mesh settings) or "smooth" (finer)
+  preset         studio scene preset for Blender, e.g. "product-vivid" (written to the header; Blender sets the scene up with it)
 
 Exports Breps, Extrusions, Surfaces, SubDs, Meshes and block instances (exploded, transforms applied).
 Curves, text, hatches, dimensions and pictures are skipped. The model is NOT changed.
@@ -121,7 +122,7 @@ try:
                 "target": [vp.CameraTarget.X, vp.CameraTarget.Y, vp.CameraTarget.Z], "lens_35mm": vp.Camera35mmLensLength}
 except Exception:
     pass
-header = {"version": 1, "view": view, "units": units, "to_m": TO_M[units], "layers": sorted(set(roots)), "layers_with_objects": sorted(layers_seen),
+header = {"version": 1, "preset": A.get("preset"), "view": view, "units": units, "to_m": TO_M[units], "layers": sorted(set(roots)), "layers_with_objects": sorted(layers_seen),
           "source": doc.Path, "pushed": time.strftime("%Y-%m-%d %H:%M:%S"), "objects": objects, "materials": MATS,
           "bytes": {"v": len(V)*4, "n": len(NRM)*4, "f": len(F)*4}}
 hb = json.dumps(header).encode("utf-8")

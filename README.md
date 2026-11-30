@@ -8,7 +8,7 @@ Made by Forma Rosa Studio. Claude plugin name: `fr`.
 
 | Skill | What it does |
 |---|---|
-| [rhino-blender-sync](skills/rhino-blender-sync/SKILL.md) | **Rhino ⇄ Blender round-trip.** `PushBlender` in Rhino, one click (or auto) in Blender: every object arrives separately with its Rhino material; re-pushes update in place and keep Blender materials, lights and cameras; welds + flat shading; send pieces back; studio sky |
+| [rhino-blender-sync](skills/rhino-blender-sync/SKILL.md) | **Rhino ⇄ Blender round-trip.** `PushBlender` in Rhino, one click (or auto) in Blender: every object arrives separately with its Rhino material; re-pushes update in place and keep Blender materials, lights and cameras; welds + flat shading; send pieces back; scene presets (Architecture - Standard, Product - Standard / Vivid / Rays) picked from a dropdown |
 | [rhino-blender-align](skills/rhino-blender-align/SKILL.md) | Put a Rhino file and a Blender file on one coordinate system using a model both contain |
 | [trace-walls](skills/trace-walls/SKILL.md) | Floor plan image/PDF → scaled underlay, floor layers and views → closed orthogonal wall polylines → markup passes → extruded walls |
 | [pbr-materials](skills/pbr-materials/SKILL.md) | Rhino PBR materials from map sets or seamless procedural textures (fabric, pinstripe, velvet, walnut, needles, grid tile) and solid finishes (lacquer, paint, metal) |

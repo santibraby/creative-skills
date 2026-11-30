@@ -35,6 +35,7 @@ Header:
 ```
 
 - `id`: Rhino object id; block children are `<instance id>:<n>` (recursively).
+- `preset`: the Blender scene preset picked in PushBlender (a key of `presets` in `skills/rhino-blender-sync/references/blender-scene-defaults.json`, e.g. `product-vivid`). Blender sets the scene up with it on the first pull and again when it changes. `view`: the active perspective viewport (camera location, target, 35 mm lens) at push time.
 - `materials`: every Rhino render material used by the pushed objects (object material, else layer material). PBR values in 0–1; custom (legacy) materials are approximated (roughness = 1 − shine/255). Texture keys: base, roughness, metallic, bump (a file named *normal* is treated as a normal map), ao, alpha; `tile` is the box-mapping size in model units. Blender builds a material only if none with that name exists.
 - Scope matters: on pull, objects in scope that are missing from the file are parked in `RHINO REMOVED`. Objects outside the scope are never touched — that is what lets Existing and Design be pushed separately.
 

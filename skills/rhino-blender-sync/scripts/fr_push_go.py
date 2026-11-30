@@ -10,7 +10,9 @@ What it does:
         "groups": {"Existing": ["_MODELING::EXISTING CONDITIONS"], "Design": ["DESIGN"], "All": [<top layers>]}}
      (groups are guessed from the top-level layer names; edit the JSON - or ask Claude - to change them,
       e.g. "Walls": ["14TH FLOOR::WALLS 3D"], "Ceilings": ["CEILINGS"])
-  2. Asks which group to push (command-line options; Enter repeats the last one).
+  2. Asks which group to push (command-line options; Enter repeats the last one) and, with the Preset dropdown, how
+     Blender should set the scene up: Architecture - Standard, Product - Standard / Vivid / Rays. The preset is kept
+     per project in the .blender.json; picking another one later rebuilds the Blender scene's lighting with it.
   3. Writes _exports\RHINO TO BLENDER - <Group>.rbx (the sync file Blender's "Rhino Link" add-on pulls) and,
      with also_fbx, _exports\RHINO TO BLENDER - <Group>.fbx as before.
   4. If Blender isn't running: opens it (exe from _Agents\studio-machine.json) with the project's .blend
@@ -41,15 +43,36 @@ else:
     json.dump(cfg, open(cfg_path, "w"), indent=2)
     Rhino.RhinoApp.WriteLine("PushBlender: created %s - edit it to change the push groups." % cfg_path)
 
+# Blender scene presets (labels from references/blender-scene-defaults.json): Architecture - Standard, Product - Vivid, ...
+import re
+try:
+    D = json.load(open(os.path.join(os.path.dirname(HERE), "references", "blender-scene-defaults.json"), encoding="utf-8"))
+    PRESETS = [(k, v.get("label", k)) for k, v in D.get("presets", {}).items()] or [("architecture-standard", "Architecture - Standard")]
+    default_preset = D.get("preset_default", PRESETS[0][0])
+except Exception:
+    PRESETS = [("architecture-standard", "Architecture - Standard")]; default_preset = PRESETS[0][0]
+keys = [k for k, _ in PRESETS]
+pi = keys.index(cfg.get("preset")) if cfg.get("preset") in keys else (keys.index(default_preset) if default_preset in keys else 0)
+opt_names = [re.sub(r"[^A-Za-z0-9]", "", lab) for _, lab in PRESETS]          # command-line option names: letters/digits only
+
 names = list(cfg["groups"].keys())
-go = Rhino.Input.Custom.GetOption()
-go.SetCommandPrompt("Push to Blender (Enter = %s)" % (cfg.get("last") or names[0]))
-for n in names: go.AddOption(n.replace(" ", ""))
-go.AcceptNothing(True)
-r = go.Get()
-if r == Rhino.Input.GetResult.Option: choice = names[go.OptionIndex() - 1]
-elif r == Rhino.Input.GetResult.Nothing: choice = cfg.get("last") or names[0]
-else: raise SystemExit
+by_opt = dict((re.sub(r"[^A-Za-z0-9_]", "", n.replace(" ", "")), n) for n in names)
+while True:
+    go = Rhino.Input.Custom.GetOption()
+    go.SetCommandPrompt("Push to Blender as %s (Enter = %s)" % (PRESETS[pi][1], cfg.get("last") or names[0]))
+    go.AddOptionList("Preset", System.Array[System.String](opt_names), pi)
+    for o in by_opt: go.AddOption(o)
+    go.AcceptNothing(True)
+    r = go.Get()
+    if r == Rhino.Input.GetResult.Option:
+        op = go.Option()
+        if op.EnglishName == "Preset": pi = op.CurrentListOptionIndex; continue      # picked from the dropdown
+        choice = by_opt[op.EnglishName]; break
+    elif r == Rhino.Input.GetResult.Nothing:
+        choice = cfg.get("last") or names[0]; break
+    else:
+        raise SystemExit
+preset = PRESETS[pi][0]
 
 layers = [l for l in cfg["groups"][choice] if doc.Layers.FindByFullPath(l, -1) >= 0]
 if not layers:
@@ -58,7 +81,7 @@ exp = cfg.get("exports_dir") or os.path.join(folder, "_exports")
 if not os.path.isdir(exp): os.makedirs(exp)
 stem = os.path.join(exp, "RHINO TO BLENDER - %s" % choice)
 P = os.path.join(HERE, "rhino_push.py")
-exec(compile(open(P).read(), P, "exec"), {"__rhino_doc__": doc, "ARGS": {"layers": layers, "out": stem + ".rbx"}})
+exec(compile(open(P).read(), P, "exec"), {"__rhino_doc__": doc, "ARGS": {"layers": layers, "out": stem + ".rbx", "preset": preset}})
 if cfg.get("also_fbx", True):                      # the FBX the studio has always used, for anything else
     def in_scope(path): return any(path == r or path.startswith(r + "::") for r in layers)
     prev = [o.Id for o in doc.Objects.GetSelectedObjects(False, False)]
@@ -71,8 +94,8 @@ if cfg.get("also_fbx", True):                      # the FBX the studio has alwa
     doc.Objects.UnselectAll()
     for g_ in prev: doc.Objects.Select(g_)
     doc.Views.Redraw()
-cfg["last"] = choice; json.dump(cfg, open(cfg_path, "w"), indent=2)
-Rhino.RhinoApp.WriteLine("PushBlender: pushed '%s' (%s) -> %s.rbx" % (choice, ", ".join(layers), stem))
+cfg["last"] = choice; cfg["preset"] = preset; json.dump(cfg, open(cfg_path, "w"), indent=2)
+Rhino.RhinoApp.WriteLine("PushBlender: pushed '%s' (%s) as %s -> %s.rbx" % (choice, ", ".join(layers), PRESETS[pi][1], stem))
 
 # ---------------------------------------------------------------- open Blender (if it isn't already)
 def _blender_running():

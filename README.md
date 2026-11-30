@@ -40,6 +40,9 @@ claude plugin install fr@creative-skills
 
 ## Working on the skills
 
+The git working copy lives on the studio PC at `FORMA ROSA STUDIO\_TECH PushBlender\`. Double-click **push.bat** there to commit any changes and push them to GitHub (Git for Windows signs in through the browser the first time). The copy Rhino and Blender run from is `_CREATIVE Rhino\_Agents\creative-skills\`; Claude keeps the two in step.
+
+
 - One folder per skill: `SKILL.md` (front matter `name` + `description` — the description decides when Claude uses it), `scripts/`, `references/`.
 - Scripts that run inside Rhino take their inputs as `ARGS`, never edit what the user drew without being asked, add before deleting, and print a `RESULT {...}` line. Scripts that run in Blender expose a function and touch only their own collections.
 - Test what can be tested headlessly (see `tests/`), and say plainly in Lessons what has only run once.
